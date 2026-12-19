@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハムスター＆ちくわの8-bit色覚・UDレスキュー大作戦 〜色の3属性・CUD・明度差・RGB攻略〜</title>
+    <link rel="stylesheet" href="./lego-base.css">
+    <link rel="stylesheet" href="./lego-pixel-world.css">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <!-- 色覚シミュレーション SVG フィルタ定義（display:none 禁止 → position:absolute + 0px） -->
+    <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+        <defs>
+            <filter id="cvd-protan">
+                <feColorMatrix type="matrix" values="
+                    0.567 0.433 0     0 0
+                    0.558 0.442 0     0 0
+                    0     0.242 0.758 0 0
+                    0     0     0     1 0" />
+            </filter>
+            <filter id="cvd-deutan">
+                <feColorMatrix type="matrix" values="
+                    0.625 0.375 0     0 0
+                    0.7   0.3   0     0 0
+                    0     0.3   0.7   0 0
+                    0     0     0     1 0" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- 上部：ロックマン風 8-bit レスキューHUD -->
+    <header class="fc-hud">
+        <div class="hud-left">
+            <div class="hud-pill"><span>RESCUE</span><strong id="hud-rescue">0 / 4</strong></div>
+            <div class="hud-pill"><span>FLOOR</span><strong id="hud-floor">PRE</strong></div>
+            <div class="hud-pill"><span>VISION</span><strong id="hud-vision">C型(一般)</strong></div>
+            <div class="hud-pill"><span>SCORE</span><strong id="hud-score">0000</strong></div>
+        </div>
+        <div class="hud-actions">
+            <button type="button" id="btn-guide-toggle" class="hud-btn is-guide-on" onclick="toggleGuide()">🧭 ガイド: ON</button>
+            <button type="button" class="hud-btn" onclick="openTora()">📘 虎の巻</button>
+            <button type="button" class="hud-btn" onclick="jumpToFloor(4)">📝 演習</button>
+            <button type="button" id="btn-audio" class="hud-btn" onclick="toggleAudio()">🔇 消音</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <!-- ===================== タイトル画面 ===================== -->
+        <section id="screen-title" class="screen active">
+            <div class="fc-win">
+                <div class="fc-tag-row">
+                    <span class="fc-badge">高校情報I・第2章×第3章</span>
+                    <span class="fc-badge pink">8-BIT COLOR RESCUE</span>
+                </div>
+                <h1>🐹 ハムスター＆ちくわの8-bit色覚・UDレスキュー大作戦</h1>
+                <p class="fc-sublead">色覚フィルタと明度差・RGBを操り、<strong>誰でも見やすい4フロア</strong>へレスキューせよ！</p>
+
+                <div class="banner-frame">
+                    <img src="./hero_banner.jpg" alt="徹夜ハムスター隊長と爆睡虚無ちくわ隊員のカラー指令室バナー" class="hero-img">
+                </div>
+
+                <div class="fc-mutter">
+                    <span class="mutter-speaker">🐹 徹夜ハムスター隊長：</span>
+                    <span>「頬袋にRGBを詰めすぎて目が虚無ってるハム…色だけに頼るクソUIを直して早く回し車から降りたいハム…」</span>
+                </div>
+
+                <div class="fc-cmd-box">
+                    <button type="button" id="btn-start" class="fc-cmd-btn primary lego-pulse-guide" onclick="startGame()">▶ レスキュー出撃！</button>
+                    <button type="button" class="fc-cmd-btn" onclick="openTora()">📘 虎の巻（要点）</button>
+                    <button type="button" class="fc-cmd-btn" onclick="startAndJump(4)">📝 共通テスト演習(6問)</button>
+                    <button type="button" class="fc-cmd-btn" onclick="startAndJump(3)">🎨 3F RGB実験から</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== プレイ画面 ===================== -->
+        <section id="screen-play" class="screen">
+            <!-- 上段：4階建てレスキュータワー Canvas ＋ 4表情リアクション小窓 -->
+            <div class="tower-top">
+                <div class="tower-wrap">
+                    <canvas id="tower-canvas" width="560" height="196"></canvas>
+                    <div class="tower-banner" id="tower-banner">SOS! 1Fの脱出ドアが色だけでは見分けられないハム！</div>
+                </div>
+                <div class="hero-card">
+                    <div class="hero-head">
+                        <canvas id="hero-canvas" width="64" height="64"></canvas>
+                        <div>
+                            <div class="hero-name">徹夜ハムスター隊長</div>
+                            <div class="hero-mood" id="hero-mood-label">😐 通常待機</div>
+                        </div>
+                    </div>
+                    <p class="hero-msg" id="hero-msg">「まずは1Fで色覚フィルタをP型やD型に切り替えて、見えにくさを体感するハム！」</p>
+                    <div class="mood-bar">
+                        <button type="button" class="mood-chip" data-mood="normal">通常</button>
+                        <button type="button" class="mood-chip" data-mood="doya">ドヤ</button>
+                        <button type="button" class="mood-chip" data-mood="kyomu">虚無</button>
+                        <button type="button" class="mood-chip" data-mood="sleep">爆睡</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- フロア選択タブ -->
+            <nav class="floor-tabs" aria-label="フロア切替">
+                <button type="button" class="fl-tab active" data-fl="1" onclick="jumpToFloor(1)">1F CUD色覚 <span class="chk" id="chk-f1"></span></button>
+                <button type="button" class="fl-tab" data-fl="2" onclick="jumpToFloor(2)">2F 明度・対比 <span class="chk" id="chk-f2"></span></button>
+                <button type="button" class="fl-tab" data-fl="3" onclick="jumpToFloor(3)">3F 3属性＆RGB <span class="chk" id="chk-f3"></span></button>
+                <button type="button" class="fl-tab" data-fl="4" onclick="jumpToFloor(4)">4F 実戦演習(6問) <span class="chk" id="chk-f4"></span></button>
+            </nav>
+
+            <!-- ========== 1F：CUD色覚フィルタ＆「色だけNG」レスキュー ========== -->
+            <div id="floor-panel-1" class="fc-win floor-panel active">
+                <div class="panel-head">
+                    <h2>👁️ 1F：カラーユニバーサルデザイン（CUD）＆色覚体験</h2>
+                    <span class="mission-pill" id="pill-f1">未救出</span>
+                </div>
+                <p class="fc-lead">赤と緑だけで塗られた脱出ドア。<strong>色覚を切り替えて</strong>落とし穴との見分けにくさを体感し、誰でも分かるように直そう！</p>
+
+                <div class="guide-bar" id="guide-f1">
+                    <div class="guide-row">
+                        <span class="guide-step-badge" id="guide-step-1">STEP 1 / 3</span>
+                        <span class="guide-text" id="guide-text-1">👉 まずは「🔴 P型(1型)」や「⬛ 白黒」を押して、ドアの見え方を確認しよう！</span>
+                        <button type="button" class="guide-hint-btn" onclick="toggleHint(1)">💡 やり方ヒント</button>
+                    </div>
+                    <div class="guide-hint-body" id="hint-body-1" style="display:none;">
+                        1.「P型」「D型」「白黒」を押すと、赤と緑がそっくりな色になって区別できなくなるハム！<br>
+                        2. 下の「🎨 青×橙」と「🔷 形・記号＋斜線」を<strong>両方ON</strong>にしよう。<br>
+                        3. 最後に「<strong>安全ドア</strong>」をタップすれば1F救出完了だハム！
+                    </div>
+                </div>
+
+                <div class="toggle-row">
+                    <button type="button" class="fc-toggle active" data-cvd="normal" onclick="setVision('normal')">👁️ 一般(C型)</button>
+                    <button type="button" class="fc-toggle" data-cvd="protan" onclick="setVision('protan')">🔴 P型(1型)</button>
+                    <button type="button" class="fc-toggle" data-cvd="deutan" onclick="setVision('deutan')">🟢 D型(2型)</button>
+                    <button type="button" class="fc-toggle" data-cvd="gray" onclick="setVision('gray')">⬛ 白黒(明度)</button>
+                </div>
+
+                <div class="scene-row">
+                    <span class="scene-lbl">🧪 CUD対象切替：</span>
+                    <button type="button" class="fc-mini-btn active" data-scene="door" onclick="setCudScene('door')">🚪 脱出ドア</button>
+                    <button type="button" class="fc-mini-btn" data-scene="graph" onclick="setCudScene('graph')">📈 折れ線グラフ</button>
+                    <button type="button" class="fc-mini-btn" data-scene="map" onclick="setCudScene('map')">🚃 路線図</button>
+                </div>
+
+                <div class="cud-stage-wrap">
+                    <div id="cud-stage" class="cud-stage">
+                        <div id="cud-scene-door" class="cud-scene-door">
+                            <button type="button" id="door-safe" class="cud-door is-red-green-safe" onclick="tapDoor('safe')">
+                                <span class="door-icon" id="door-safe-icon">■</span>
+                                <strong id="door-safe-label">脱出ドア（安全）</strong>
+                                <small id="door-safe-sub">現在は緑色のみ</small>
+                            </button>
+                            <button type="button" id="door-trap" class="cud-door is-red-green-trap" onclick="tapDoor('trap')">
+                                <span class="door-icon" id="door-trap-icon">■</span>
+                                <strong id="door-trap-label">落とし穴（危険）</strong>
+                                <small id="door-trap-sub">現在は赤色のみ</small>
+                            </button>
+                        </div>
+                        <div id="cud-scene-graph" class="cud-scene-svg" style="display:none;"></div>
+                        <div id="cud-scene-map" class="cud-scene-svg" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <div class="tool-row" id="cud-fix-tools">
+                    <button type="button" id="btn-fix-palette" class="fc-cmd-btn" onclick="applyCudFix('palette')">🎨 青×橙（CUD推奨配色）に変更</button>
+                    <button type="button" id="btn-fix-shape" class="fc-cmd-btn" onclick="applyCudFix('shape')">🔷 形・記号(○/×)＋斜線模様を追加</button>
+                </div>
+                <div class="feedback-line" id="fb-f1"></div>
+
+                <div class="panel-foot">
+                    <button type="button" id="btn-next-f2" class="fc-cmd-btn primary" onclick="jumpToFloor(2)">▶ 2F（明度・コントラスト）へ</button>
+                </div>
+            </div>
+
+            <!-- ========== 2F：明度差＆WCAGコントラスト比＋新紙幣UD ========== -->
+            <div id="floor-panel-2" class="fc-win floor-panel">
+                <div class="panel-head">
+                    <h2>🔦 2F：明度差・コントラスト比（WCAG 4.5:1）＆新紙幣UD</h2>
+                    <span class="mission-pill" id="pill-f2">未救出</span>
+                </div>
+                <p class="fc-lead">非常口サインが薄すぎて読めないハム！背景と文字の<strong>明度差を広げて 4.5:1 以上</strong>にし、新紙幣UD問題にも答えよう。</p>
+
+                <div class="guide-bar" id="guide-f2">
+                    <div class="guide-row">
+                        <span class="guide-step-badge" id="guide-step-2">STEP 1 / 2</span>
+                        <span class="guide-text" id="guide-text-2">👉 スライダーか配色プリセットで「4.5:1 以上（AA合格）」にして合格ボタンを押そう！</span>
+                        <button type="button" class="guide-hint-btn" onclick="toggleHint(2)">💡 やり方ヒント</button>
+                    </div>
+                    <div class="guide-hint-body" id="hint-body-2" style="display:none;">
+                        1.「背景を暗く・文字を明るく」（またはその逆）にすると明度差が大きくなって読みやすいハム！<br>
+                        2. <strong>4.5:1 以上でAA合格、7.0:1 以上でAAA最高評価</strong>だよ。<br>
+                        3. 下の新紙幣の問いは「<strong>偽造防止</strong>」と「<strong>UD</strong>」を混同させる共テ模試の定番引っかけだハム！
+                    </div>
+                </div>
+
+                <div class="sub-box">
+                    <div class="sign-preview" id="sign-preview">
+                        <span class="sign-main">▲ 非常口 EXIT（← 左の階段へ）</span>
+                    </div>
+                    <div class="ratio-row">
+                        <span>コントラスト比：<strong id="contrast-val">1.13 : 1</strong></span>
+                        <span class="ratio-badge ng" id="contrast-badge">NG（読みにくい）</span>
+                    </div>
+                    <div class="slider-grid">
+                        <label>背景の明度 (<span id="bg-lum-lbl">92%</span>)
+                            <input type="range" id="sl-bg-lum" min="0" max="100" value="92" oninput="updateContrastLab()">
+                        </label>
+                        <label>文字の明度 (<span id="fg-lum-lbl">100%</span>)
+                            <input type="range" id="sl-fg-lum" min="0" max="100" value="100" oninput="updateContrastLab()">
+                        </label>
+                    </div>
+                    <div class="preset-row">
+                        <button type="button" class="fc-mini-btn" onclick="setContrastPreset(95, 100)">白×薄黄(NG)</button>
+                        <button type="button" class="fc-mini-btn" onclick="setContrastPreset(12, 95)">黒×白(AAA)</button>
+                        <button type="button" class="fc-mini-btn" onclick="setContrastPreset(92, 10)">黄×濃黒(AAA)</button>
+                        <button type="button" class="fc-mini-btn" onclick="setContrastPreset(22, 92)">濃紺×クリーム</button>
+                    </div>
+                    <button type="button" id="btn-test-sign" class="fc-cmd-btn primary" style="margin-top:10px; width:100%;" onclick="checkSignContrast()">🔍 看板テストを判定する！</button>
+                    <div class="feedback-line" id="fb-contrast"></div>
+                </div>
+
+                <div class="sub-box" id="f2-ud-quiz">
+                    <div class="sub-q">📝【2025共テ模試根拠】新紙幣の工夫のうち、UD（ユニバーサルデザイン）の工夫<strong>ではない</strong>ものはどれ？</div>
+                    <svg viewBox="0 0 540 94" role="img" aria-label="2024年新紙幣の3つの工夫イラスト" style="width:100%;max-width:540px;height:auto;display:block;margin:4px auto 10px;background:#0B1224;border:1.5px solid #334155;border-radius:10px;">
+                        <rect x="12" y="12" width="164" height="70" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+                        <text x="94" y="42" font-size="22" font-weight="900" fill="#FDE68A" text-anchor="middle">10000</text>
+                        <text x="94" y="66" font-size="10.5" font-weight="800" fill="#E2E8F0" text-anchor="middle">① 大きな額面数字</text>
+                        <rect x="188" y="12" width="164" height="70" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+                        <g fill="#38BDF8"><rect x="236" y="25" width="6" height="22" rx="2"/><rect x="248" y="25" width="6" height="22" rx="2"/><rect x="260" y="25" width="6" height="22" rx="2"/><rect x="272" y="25" width="6" height="22" rx="2"/><rect x="284" y="25" width="6" height="22" rx="2"/><rect x="296" y="25" width="6" height="22" rx="2"/></g>
+                        <text x="270" y="66" font-size="10.5" font-weight="800" fill="#E2E8F0" text-anchor="middle">② 触れる凸凹マーク</text>
+                        <rect x="364" y="12" width="164" height="70" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+                        <circle cx="446" cy="36" r="13" fill="#7E22CE" fill-opacity="0.7" stroke="#E879F9" stroke-width="2" stroke-dasharray="3 2"/>
+                        <text x="446" y="40" font-size="10" font-weight="900" fill="#FDF4FF" text-anchor="middle">UV</text>
+                        <text x="446" y="66" font-size="10.5" font-weight="800" fill="#E2E8F0" text-anchor="middle">③ UV発光パールインキ</text>
+                    </svg>
+                    <div class="fc-cmd-box">
+                        <button type="button" class="fc-cmd-btn" onclick="answerPaperUd(0)">① 額面数字を大きく表示</button>
+                        <button type="button" class="fc-cmd-btn" onclick="answerPaperUd(1)">② 指で触れて分かる識別マーク</button>
+                        <button type="button" class="fc-cmd-btn" onclick="answerPaperUd(2)">③ 紫外線で光る特殊・パールインキ</button>
+                    </div>
+                    <div class="feedback-line" id="fb-paper"></div>
+                </div>
+
+                <div class="panel-foot">
+                    <button type="button" class="fc-cmd-btn" onclick="jumpToFloor(1)">◀ 1F</button>
+                    <button type="button" id="btn-next-f3" class="fc-cmd-btn primary" onclick="jumpToFloor(3)">▶ 3F（3属性＆RGB）へ</button>
+                </div>
+            </div>
+
+            <!-- ========== 3F：色の3属性＆RGB加法混色ミキサー ========== -->
+            <div id="floor-panel-3" class="fc-win floor-panel">
+                <div class="panel-head">
+                    <h2>🌈 3F：色の3属性（H・S・V）＆ RGB加法混色ミキサー</h2>
+                    <span class="mission-pill" id="pill-f3">未救出</span>
+                </div>
+                <p class="fc-lead">光の三原色（R・G・B）は<strong>足すほど明るく白に近づく（加法混色）</strong>！2つのレスキュー発光色を作れ！</p>
+
+                <div class="guide-bar" id="guide-f3">
+                    <div class="guide-row">
+                        <span class="guide-step-badge" id="guide-step-3">STEP 1 / 2</span>
+                        <span class="guide-text" id="guide-text-3">👉 R=255 / G=255 / B=0 に合わせて「黄色」の光を作ろう！</span>
+                        <button type="button" class="guide-hint-btn" onclick="toggleHint(3)">💡 やり方ヒント</button>
+                    </div>
+                    <div class="guide-hint-body" id="hint-body-3" style="display:none;">
+                        1. 光の世界では <strong>赤(R)＋緑(G) ＝ 黄色</strong> になるよ！（絵の具と逆だから超頻出！）<br>
+                        2. <strong>赤＋緑＋青を全部最大(255)</strong> にすると <strong>白</strong> になるハム。<br>
+                        3. 右の「0」「255」ワンタッチボタンを使うとスマホでもラクラクだハム！
+                    </div>
+                </div>
+
+                <div class="toggle-row">
+                    <button type="button" id="btn-mix-rgb" class="fc-toggle active" onclick="setMixMode('rgb')">💡 光の三原色（RGB・加法混色）</button>
+                    <button type="button" id="btn-mix-cmy" class="fc-toggle" onclick="setMixMode('cmy')">🖨️ 色の三原色（CMY・減法混色）</button>
+                </div>
+
+                <div class="rgb-canvas-wrap" id="rgb-canvas-wrap">
+                    <canvas id="rgb-canvas" width="540" height="170"></canvas>
+                </div>
+
+                <div class="rgb-readout">
+                    <div class="swatch-pair">
+                        <div class="swatch-box" id="rgb-swatch">合成色</div>
+                        <div class="swatch-box" id="comp-swatch">補色</div>
+                    </div>
+                    <div class="rgb-codes">
+                        <div><strong id="rgb-dec">RGB(255, 0, 120)</strong> / <code id="rgb-hex">#FF0078</code></div>
+                        <div id="rgb-hsv">色相 H: 332° / 彩度 S: 100% / 明度 V: 100%</div>
+                    </div>
+                </div>
+
+                <div class="rgb-sliders" id="rgb-sliders">
+                    <div class="rgb-row">
+                        <span class="ch-lbl r">R (赤)</span>
+                        <input type="range" id="sl-r" min="0" max="255" step="15" value="255" oninput="updateRgbLab()">
+                        <strong id="val-r">255</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('r', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('r', 255)">255</button>
+                    </div>
+                    <div class="rgb-row">
+                        <span class="ch-lbl g">G (緑)</span>
+                        <input type="range" id="sl-g" min="0" max="255" step="15" value="0" oninput="updateRgbLab()">
+                        <strong id="val-g">0</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('g', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('g', 255)">255</button>
+                    </div>
+                    <div class="rgb-row">
+                        <span class="ch-lbl b">B (青)</span>
+                        <input type="range" id="sl-b" min="0" max="255" step="15" value="120" oninput="updateRgbLab()">
+                        <strong id="val-b">120</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('b', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCh('b', 255)">255</button>
+                    </div>
+                </div>
+
+                <div class="rgb-sliders" id="cmy-sliders" style="display:none;">
+                    <div class="rgb-row">
+                        <span class="ch-lbl c">C (水)</span>
+                        <input type="range" id="sl-c" min="0" max="100" step="10" value="100" oninput="updateCmyLab()">
+                        <strong id="val-c">100%</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('c', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('c', 100)">100</button>
+                    </div>
+                    <div class="rgb-row">
+                        <span class="ch-lbl m">M (赤紫)</span>
+                        <input type="range" id="sl-m" min="0" max="100" step="10" value="100" oninput="updateCmyLab()">
+                        <strong id="val-m">100%</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('m', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('m', 100)">100</button>
+                    </div>
+                    <div class="rgb-row">
+                        <span class="ch-lbl y">Y (黄)</span>
+                        <input type="range" id="sl-y" min="0" max="100" step="10" value="0" oninput="updateCmyLab()">
+                        <strong id="val-y">0%</strong>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('y', 0)">0</button>
+                        <button type="button" class="fc-mini-btn" onclick="setCmyCh('y', 100)">100</button>
+                    </div>
+                </div>
+
+                <div class="mission-chips">
+                    <span class="m-chip" id="m-yellow">ミッション① 黄色 (255,255,0)</span>
+                    <span class="m-chip" id="m-white">ミッション② 白 (255,255,255)</span>
+                    <span class="m-chip" id="m-cmy">おまけ体験 減法混色CMY</span>
+                </div>
+                <div class="feedback-line" id="fb-f3"></div>
+
+                <div class="panel-foot">
+                    <button type="button" class="fc-cmd-btn" onclick="jumpToFloor(2)">◀ 2F</button>
+                    <button type="button" id="btn-next-f4" class="fc-cmd-btn primary" onclick="jumpToFloor(4)">▶ 4F（共通テスト演習）へ</button>
+                </div>
+            </div>
+
+            <!-- ========== 4F：共通テスト実戦演習（全6問・SVG図表フル搭載） ========== -->
+            <div id="floor-panel-4" class="fc-win floor-panel">
+                <div class="panel-head">
+                    <h2>📝 4F：共通テスト実戦演習（全6問・SVG図表フル搭載）</h2>
+                    <span class="mission-pill" id="pill-f4">0 / 6 正解</span>
+                </div>
+                <p class="quiz-guide-note">💡 右端の「✂️」を押すと選択肢に斜線を引いて消去法が使えます（本番同様に選択肢は毎回シャッフル）。</p>
+                <div id="quiz-area"></div>
+                <div class="panel-foot" style="flex-wrap:wrap; gap:8px;">
+                    <button type="button" class="fc-cmd-btn" onclick="jumpToFloor(3)">◀ 3F</button>
+                    <button type="button" class="fc-cmd-btn" id="btn-retry-wrong" style="display:none;" onclick="retryWrongQuizzes()">🔁 間違えた問題だけ再挑戦</button>
+                    <button type="button" class="fc-cmd-btn primary" id="btn-finish-game" onclick="showClearScreen()">🏆 レスキュー完了！あいことば</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== クリア画面 ===================== -->
+        <section id="screen-clear" class="screen">
+            <div class="fc-win">
+                <div class="fc-tag-row">
+                    <span class="fc-badge">UD RESCUE COMPLETE</span>
+                    <span class="fc-badge pink" id="clear-rank-badge">RANK: S</span>
+                </div>
+                <h2>🏆 全フロア救出完了！！（でも目が死んでるハム…）</h2>
+
+                <div class="banner-frame">
+                    <img src="./clear_banner.jpg" alt="徹夜ハムスター隊長と虚無ちくわ隊員の脱力優勝祝賀バナー" class="hero-img">
+                </div>
+
+                <div class="clear-stats-grid" id="clear-stats-grid"></div>
+
+                <div class="fc-mutter">
+                    <span class="mutter-speaker">🐹 徹夜ハムスター隊長：</span>
+                    <span>「世界が見やすくなったハム…トロフィーより今すぐおがくずに潜って14時間爆睡したいハム…」</span>
+                </div>
+
+                <div id="passcode-slot"></div>
+
+                <div class="fc-cmd-box two-col" style="margin-top:14px;">
+                    <button type="button" class="fc-cmd-btn" onclick="jumpToPlay()">◀ フロア・演習を見直す</button>
+                    <button type="button" class="fc-cmd-btn primary" onclick="restartTitle()">🔁 タイトルへ戻る</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="./lego-audio.js"></script>
+    <script src="./lego-ui.js"></script>
+    <script src="./lego-pixel-world.js"></script>
+    <script src="./lego-calc.js"></script>
+    <script src="./main.js"></script>
+</body>
+</html>
