@@ -25,7 +25,7 @@
     const QUIZZES = [
         {
             id: 1,
-            conceptCard: {"img":"./card_cud_shapes.svg","title":"⭕ 1コマ図解：CUDは「青×橙＋形・記号」が最強！","caption":"色覚多様性や白黒印刷でも確実に伝わるデザインを選ぼう！"},
+            conceptCard: {"img":"./card_cud_shapes.jpg","title":"⭕ 1コマ図解：CUDは「青×橙＋形・記号」が最強！","caption":"色覚多様性や白黒印刷でも確実に伝わるデザインを選ぼう！"},
             tag: 'カラーユニバーサルデザイン',
             text: '多くの人に情報が正しく伝わるカラーユニバーサルデザイン（CUD）の考え方として最も適切なものはどれか。',
             opts: [
