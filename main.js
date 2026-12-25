@@ -25,6 +25,7 @@
     const QUIZZES = [
         {
             id: 1,
+            conceptCard: {"img":"./card_cud_shapes.svg","title":"⭕ 1コマ図解：CUDは「青×橙＋形・記号」が最強！","caption":"色覚多様性や白黒印刷でも確実に伝わるデザインを選ぼう！"},
             tag: 'カラーユニバーサルデザイン',
             text: '多くの人に情報が正しく伝わるカラーユニバーサルデザイン（CUD）の考え方として最も適切なものはどれか。',
             opts: [
@@ -86,6 +87,7 @@
         },
         {
             id: 6,
+            conceptCard: {"img":"./card_rgb_cmy.jpg","title":"🔦 1コマ図解：光(RGB)は混ぜると白、絵具(CMY)は混ぜると黒！","caption":"光の三原色RGBを全部最大(255,255,255)にすると白になるよ！"},
             tag: 'RGB加法混色と24ビットフルカラー',
             text: '光の三原色 RGB で (R=255, G=255, B=0) を混ぜると何色になるか。また各色8ビット（256階調）の総色数はいくつか。',
             opts: [
@@ -791,7 +793,7 @@
     function buildQuizVisual(qid) {
         if (qid === 1) {
             return `
-                <svg viewBox="0 0 560 112" role="img" aria-label="CUD色覚比較と形併用図">
+                <div class="mock-vis-wrap"><div class="mock-vis-cap">📊 図1：色覚多様性（CUD）と形・記号の併用比較</div><div class="mock-vis-svg-box"><svg viewBox="0 0 560 112" role="img" aria-label="CUD色覚比較と形併用図">
                     <rect x="12" y="10" width="256" height="92" rx="8" fill="#1E293B" stroke="#EF4444" stroke-width="2"/>
                     <text x="140" y="30" font-size="12" font-weight="900" fill="#FCA5A5" text-anchor="middle">× NG：色分けのみ（P型/D型）</text>
                     <circle cx="88" cy="64" r="22" fill="#8B7A2C" stroke="#FFFFFF" stroke-width="2"/>
@@ -805,11 +807,11 @@
                     <polygon points="472,42 496,84 448,84" fill="#EA580C" stroke="#FFFFFF" stroke-width="2"/>
                     <text x="472" y="75" font-size="16" font-weight="900" fill="#FFFFFF" text-anchor="middle">×</text>
                     <text x="420" y="96" font-size="10.5" fill="#BBF7D0" text-anchor="middle">白黒印刷でも一目で見分けられる</text>
-                </svg>`;
+                </svg></div></div>`;
         }
         if (qid === 2) {
             return `
-                <table class="data-tbl">
+                <div class="mock-vis-wrap"><div class="mock-vis-cap">📋 表2：新紙幣の工夫と主なねらい</div><table class="mock-tbl">
                     <thead><tr><th>記号</th><th>新紙幣の工夫</th><th>主なねらい</th></tr></thead>
                     <tbody>
                         <tr><td><strong>A</strong></td><td>額面数字を大きく配置</td><td>視覚サポート</td></tr>
@@ -817,11 +819,11 @@
                         <tr><td><strong>C</strong></td><td>紫外線発光・パールインキ</td><td>？</td></tr>
                         <tr><td><strong>D</strong></td><td>券種ごとの大きさ差</td><td>手触りで判別</td></tr>
                     </tbody>
-                </table>`;
+                </table></div>`;
         }
         if (qid === 3) {
             return `
-                <svg viewBox="0 0 560 118" role="img" aria-label="色の3属性：色相・彩度・明度">
+                <div class="mock-vis-wrap"><div class="mock-vis-cap">📊 図3：色の3属性（色相・彩度・明度）</div><div class="mock-vis-svg-box"><svg viewBox="0 0 560 118" role="img" aria-label="色の3属性：色相・彩度・明度">
                     <text x="14" y="26" font-size="12" font-weight="900" fill="#FDE68A">色相</text>
                     <rect x="64" y="10" width="80" height="22" fill="#EF4444"/><rect x="144" y="10" width="80" height="22" fill="#FACC15"/>
                     <rect x="224" y="10" width="80" height="22" fill="#22C55E"/><rect x="304" y="10" width="80" height="22" fill="#06B6D4"/>
@@ -834,7 +836,7 @@
                     <rect x="64" y="86" width="96" height="22" fill="#18181B"/><rect x="160" y="86" width="96" height="22" fill="#52525B"/>
                     <rect x="256" y="86" width="96" height="22" fill="#A1A1AA"/><rect x="352" y="86" width="96" height="22" fill="#D4D4D8"/>
                     <rect x="448" y="86" width="96" height="22" fill="#FFFFFF"/>
-                </svg>`;
+                </svg></div></div>`;
         }
         if (qid === 4) {
             const cols = ['#EF4444','#F97316','#FACC15','#84CC16','#22C55E','#14B8A6','#06B6D4','#3B82F6','#6366F1','#A855F7','#EC4899','#F43F5E'];
@@ -843,7 +845,7 @@
                 return `<circle cx="${(150 + Math.cos(a) * 48).toFixed(1)}" cy="${(68 + Math.sin(a) * 48).toFixed(1)}" r="10" fill="${c}" stroke="#FFF" stroke-width="1"/>`;
             }).join('');
             return `
-                <svg viewBox="0 0 560 136" role="img" aria-label="12色相環と補色・類似色">
+                <div class="mock-vis-wrap"><div class="mock-vis-cap">📊 図4：12色相環と補色・類似色の関係</div><div class="mock-vis-svg-box"><svg viewBox="0 0 560 136" role="img" aria-label="12色相環と補色・類似色">
                     ${nodes}
                     <line x1="150" y1="28" x2="150" y2="108" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 3"/>
                     <text x="150" y="130" font-size="11" font-weight="900" fill="#FDE68A" text-anchor="middle">正反対 ＝ 補色</text>
@@ -851,22 +853,22 @@
                     <text x="404" y="48" font-size="12" font-weight="900" fill="#FEF08A" text-anchor="middle">向かい合う色 ＝ 補色（強調効果）</text>
                     <rect x="270" y="74" width="268" height="38" rx="8" fill="#1E293B" stroke="#22D3EE" stroke-width="1.5"/>
                     <text x="404" y="98" font-size="12" font-weight="900" fill="#BAE6FD" text-anchor="middle">隣り合う色 ＝ 類似色（統一感）</text>
-                </svg>`;
+                </svg></div></div>`;
         }
         if (qid === 5) {
             return `
-                <svg viewBox="0 0 560 100" role="img" aria-label="白黒変換でのコントラスト比較">
+                <div class="mock-vis-wrap"><div class="mock-vis-cap">📊 図5：白黒変換でのコントラスト比較</div><div class="mock-vis-svg-box"><svg viewBox="0 0 560 100" role="img" aria-label="白黒変換でのコントラスト比較">
                     <rect x="14" y="14" width="250" height="44" rx="8" fill="#E5E5E5" stroke="#FFF" stroke-width="2"/>
                     <text x="139" y="42" font-size="16" font-weight="900" fill="#FFFFFF" text-anchor="middle">非常口（1.2:1 NG）</text>
                     <text x="139" y="80" font-size="11" fill="#FCA5A5" text-anchor="middle">白黒でも明度差がほぼゼロ！</text>
                     <rect x="296" y="14" width="250" height="44" rx="8" fill="#1E1E1E" stroke="#FFF" stroke-width="2"/>
                     <text x="421" y="42" font-size="16" font-weight="900" fill="#F5F5F5" text-anchor="middle">非常口（15.4:1 AAA）</text>
                     <text x="421" y="80" font-size="11" fill="#86EFAC" text-anchor="middle">明度差が大きいからクッキリ読める！</text>
-                </svg>`;
+                </svg></div></div>`;
         }
         // Q6: RGB加法混色 + 24bit色数
         return `
-            <svg viewBox="0 0 560 132" role="img" aria-label="光の三原色RGB加法混色と24ビット色数">
+            <div class="mock-vis-wrap"><div class="mock-vis-cap">📊 図6：光の三原色（RGB）と 24bit 色数</div><div class="mock-vis-svg-box"><svg viewBox="0 0 560 132" role="img" aria-label="光の三原色RGB加法混色と24ビット色数">
                 <rect x="10" y="6" width="220" height="120" rx="8" fill="#000000" stroke="#475569"/>
                 <circle cx="120" cy="46" r="30" fill="#FF0000" fill-opacity="0.72"/>
                 <circle cx="96" cy="82" r="30" fill="#00FF00" fill-opacity="0.72"/>
@@ -877,7 +879,7 @@
                 <text x="398" y="48" font-size="13" font-weight="900" fill="#BAE6FD" text-anchor="middle">各色 8ビット（256階調）× 3色</text>
                 <text x="398" y="76" font-size="15" font-weight="900" fill="#FACC15" text-anchor="middle">256 × 256 × 256 ＝ ?</text>
                 <text x="398" y="100" font-size="11" fill="#86EFAC" text-anchor="middle">合計 24ビット（フルカラー）</text>
-            </svg>`;
+            </svg></div></div>`;
     }
 
     function shuffleArr(arr) {
